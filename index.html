@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quill — Finish the Thought</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Source+Serif+4:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink-navy: #14171f;
+  --ink-navy-deep: #0d0f15;
+  --parchment: #efe7d8;
+  --parchment-line: #d9cead;
+  --ink-text: #24261d;
+  --ink-text-soft: #5a5644;
+  --brass: #b08d57;
+  --brass-bright: #cba869;
+  --rust: #a14e3b;
+  --rust-bright: #bd5f49;
+  --cream-off: #f6f1e4;
+
+  --font-display: "Fraunces", serif;
+  --font-body: "Source Serif 4", serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-navy);
+  color: var(--cream-off);
+  font-family: var(--font-body);
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.05;
+  background-image: radial-gradient(circle at 1px 1px, #fff 1px, transparent 0);
+  background-size: 3px 3px;
+}
+
+.hero {
+  position: relative;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 800px 400px at 20% -10%, rgba(176,141,87,0.18), transparent 60%),
+    linear-gradient(180deg, var(--ink-navy) 0%, var(--ink-navy-deep) 100%);
+  padding: 88px 24px 64px;
+  border-bottom: 1px solid rgba(176,141,87,0.25);
+}
+
+.hero-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+  border: 1px solid rgba(203,168,105,0.35);
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  margin-bottom: 28px;
+}
+
+.nib { width: 15px; height: 15px; flex-shrink: 0; }
+.nib.small { width: 17px; height: 17px; }
+
+h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(42px, 7vw, 68px);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  margin: 0 0 24px;
+  color: var(--cream-off);
+}
+
+h1 em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--brass-bright);
+}
+
+.lede {
+  font-size: 18px;
+  line-height: 1.6;
+  color: #c9c3b0;
+  max-width: 52ch;
+  margin: 0;
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 24px 80px;
+  margin-top: -40px;
+}
+
+.manuscript {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  background: var(--parchment);
+  color: var(--ink-text);
+  border-radius: 6px;
+  padding: 40px 44px 36px;
+  box-shadow:
+    0 30px 60px -20px rgba(0,0,0,0.55),
+    0 1px 0 rgba(255,255,255,0.04) inset;
+  border: 1px solid rgba(0,0,0,0.06);
+}
+
+.page-lines {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 37px,
+    var(--parchment-line) 38px
+  );
+  opacity: 0.35;
+  mask-image: linear-gradient(to bottom, transparent, black 90px, black calc(100% - 40px), transparent);
+}
+
+.field-label {
+  position: relative;
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-text-soft);
+  margin-bottom: 10px;
+}
+
+textarea#seed {
+  position: relative;
+  width: 100%;
+  resize: vertical;
+  min-height: 64px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid rgba(36,38,29,0.18);
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--ink-text);
+  padding: 4px 2px 12px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+textarea#seed::placeholder { color: rgba(36,38,29,0.35); font-style: italic; }
+textarea#seed:focus { border-bottom-color: var(--rust); }
+
+.controls {
+  position: relative;
+  display: flex;
+  gap: 40px;
+  margin: 28px 0 6px;
+  flex-wrap: wrap;
+}
+
+.control { flex: 1; min-width: 180px; }
+
+.control-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.control-head label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-text-soft);
+}
+
+.control-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--rust);
+  font-weight: 500;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 2px;
+  background: rgba(36,38,29,0.2);
+  border-radius: 2px;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--rust);
+  border: 3px solid var(--parchment);
+  box-shadow: 0 0 0 1px var(--rust);
+  cursor: pointer;
+  margin-top: -7px;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--rust);
+  border: 3px solid var(--parchment);
+  box-shadow: 0 0 0 1px var(--rust);
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-track { height: 2px; background: rgba(36,38,29,0.2); }
+
+.toggle {
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(36,38,29,0.25);
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.25s ease;
+}
+.toggle-knob {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--parchment);
+  transition: transform 0.25s ease;
+}
+.toggle[aria-checked="true"] { background: var(--rust); }
+.toggle[aria-checked="true"] .toggle-knob { transform: translateX(20px); }
+
+.generate-btn {
+  position: relative;
+  margin-top: 28px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--ink-navy);
+  color: var(--cream-off);
+  border: none;
+  border-radius: 4px;
+  padding: 16px 20px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.generate-btn:hover { background: #1e2230; }
+.generate-btn:active { transform: scale(0.995); }
+.generate-btn:disabled { opacity: 0.6; cursor: progress; }
+
+.generate-btn .nib {
+  color: var(--brass-bright);
+  transition: transform 0.4s ease;
+}
+.generate-btn.loading .nib {
+  animation: nib-write 0.9s ease-in-out infinite;
+}
+@keyframes nib-write {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(3px) rotate(-6deg); }
+}
+
+.error-box {
+  position: relative;
+  margin-top: 18px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--rust);
+  background: rgba(161,78,59,0.08);
+  border: 1px solid rgba(161,78,59,0.25);
+  padding: 12px 14px;
+  border-radius: 4px;
+}
+
+.result-card {
+  position: relative;
+  margin-top: 30px;
+  padding-top: 26px;
+  border-top: 1px dashed rgba(36,38,29,0.22);
+}
+
+.quote-mark {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 0;
+  color: var(--brass);
+  opacity: 0.55;
+  display: inline-block;
+  position: relative;
+  top: 18px;
+}
+
+.result-text {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.55;
+  margin: 0 0 16px;
+}
+
+#resultSeed { color: var(--ink-text); }
+#resultGenerated { color: var(--rust); font-style: italic; }
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 22px;
+  background: var(--rust);
+  margin-left: 2px;
+  vertical-align: -4px;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.result-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.meta-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-text-soft);
+}
+
+.copy-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid rgba(36,38,29,0.25);
+  color: var(--ink-text-soft);
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.copy-btn:hover { border-color: var(--rust); color: var(--rust); }
+.copy-btn.copied { border-color: var(--rust); color: var(--rust); background: rgba(161,78,59,0.08); }
+
+.about {
+  width: 100%;
+  max-width: 720px;
+  margin-top: 28px;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: rgba(176,141,87,0.18);
+  border: 1px solid rgba(176,141,87,0.18);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.about-item {
+  background: var(--ink-navy-deep);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.about-num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7b7663;
+}
+
+.about-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--brass-bright);
+}
+
+.foot {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 28px 24px 40px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #6b6857;
+}
+
+@media (max-width: 560px) {
+  .manuscript { padding: 30px 22px 28px; }
+  .hero { padding: 64px 20px 56px; }
+  .result-text { font-size: 22px; }
+  .about-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<header class="hero">
+  <div class="hero-inner">
+    <h1>Finish the<br><em>Thought.</em></h1>
+    <p class="lede">Start a phrase in the language of an aphorism, and
+      watch it get continued — one word at a time — in the spirit of
+      the quotes it was inspired by.</p>
+  </div>
+</header>
+
+<main class="page">
+  <section class="manuscript" aria-label="Quote continuation tool">
+
+    <div class="page-lines" aria-hidden="true"></div>
+
+    <label class="field-label" for="seed">Your opening line</label>
+    <textarea id="seed" rows="2" maxlength="200"
+      placeholder="the best way to predict the future is&hellip;"></textarea>
+
+    <div class="controls">
+      <div class="control">
+        <div class="control-head">
+          <label for="wordCount">Words to write</label>
+          <span class="control-value" id="wordCountValue">8</span>
+        </div>
+        <input type="range" id="wordCount" min="1" max="30" value="8">
+      </div>
+
+      <div class="control control-toggle">
+        <div class="control-head">
+          <label for="creative">Mode</label>
+          <span class="control-value" id="modeValue">Precise</span>
+        </div>
+        <button type="button" id="creative" class="toggle" role="switch" aria-checked="false">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
+    </div>
+
+    <button id="generateBtn" class="generate-btn">
+      <svg class="nib small" viewBox="0 0 24 24" fill="none"><path d="M12 2 4 14l2 2 6-4 6 4 2-2L12 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span class="btn-label">Continue the Quote</span>
+    </button>
+
+    <div id="errorBox" class="error-box" hidden></div>
+
+    <div id="resultCard" class="result-card" hidden>
+      <span class="quote-mark" aria-hidden="true">&ldquo;</span>
+      <p class="result-text">
+        <span id="resultSeed"></span><span id="resultGenerated"></span><span class="caret" id="caret"></span>
+      </p>
+      <div class="result-meta">
+        <span id="metaWords" class="meta-chip"></span>
+        <button id="copyBtn" class="copy-btn" type="button">Copy</button>
+      </div>
+    </div>
+
+  </section>
+
+
+</main>
+
+<footer class="foot">
+  <span>Runs locally · nothing you type leaves your machine</span>
+</footer>
+
+<script>
+  // Same-origin — server.py serves this page AND handles /generate + /health,
+  // so plain relative URLs work with no CORS setup.
+  const GENERATE_URL = "/generate";
+
+  const seedEl = document.getElementById("seed");
+  const wordCountEl = document.getElementById("wordCount");
+  const wordCountValueEl = document.getElementById("wordCountValue");
+  const creativeToggle = document.getElementById("creative");
+  const modeValueEl = document.getElementById("modeValue");
+  const generateBtn = document.getElementById("generateBtn");
+  const btnLabel = generateBtn.querySelector(".btn-label");
+  const errorBox = document.getElementById("errorBox");
+  const resultCard = document.getElementById("resultCard");
+  const resultSeed = document.getElementById("resultSeed");
+  const resultGenerated = document.getElementById("resultGenerated");
+  const caret = document.getElementById("caret");
+  const metaWords = document.getElementById("metaWords");
+  const copyBtn = document.getElementById("copyBtn");
+
+  let isCreative = false;
+
+  wordCountEl.addEventListener("input", () => {
+    wordCountValueEl.textContent = wordCountEl.value;
+  });
+
+  creativeToggle.addEventListener("click", () => {
+    isCreative = !isCreative;
+    creativeToggle.setAttribute("aria-checked", String(isCreative));
+    modeValueEl.textContent = isCreative ? "Creative" : "Precise";
+  });
+
+  seedEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleGenerate();
+    }
+  });
+
+  generateBtn.addEventListener("click", handleGenerate);
+
+  async function handleGenerate() {
+    const text = seedEl.value.trim();
+    errorBox.hidden = true;
+
+    if (!text) {
+      showError("Type a starting phrase first.");
+      seedEl.focus();
+      return;
+    }
+
+    setLoading(true);
+    resultCard.hidden = true;
+
+    try {
+      const res = await fetch(GENERATE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          num_words: Number(wordCountEl.value),
+          mode: isCreative ? "creative" : "precise",
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        showError(data.error || "Something went wrong. Try again.");
+        return;
+      }
+
+      const words = (data.words_generated || "").split(" ").filter(Boolean);
+      renderResult(text, words);
+    } catch (err) {
+      showError("Couldn't reach the model server. Is server.py running?");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function setLoading(isLoading) {
+    generateBtn.disabled = isLoading;
+    generateBtn.classList.toggle("loading", isLoading);
+    btnLabel.textContent = isLoading ? "Writing…" : "Continue the Quote";
+  }
+
+  function showError(message) {
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+  }
+
+  async function renderResult(seed, words) {
+    resultSeed.textContent = seed + " ";
+    resultGenerated.textContent = "";
+    resultCard.hidden = false;
+    metaWords.textContent = `${words.length} word${words.length === 1 ? "" : "s"} generated`;
+
+    caret.style.display = "inline-block";
+
+    for (let i = 0; i < words.length; i++) {
+      await sleep(90);
+      resultGenerated.textContent += (i === 0 ? "" : " ") + words[i];
+    }
+
+    copyBtn.onclick = () => copyResult(seed, words);
+  }
+
+  function copyResult(seed, words) {
+    const full = `${seed} ${words.join(" ")}`;
+    navigator.clipboard.writeText(full).then(() => {
+      copyBtn.textContent = "Copied";
+      copyBtn.classList.add("copied");
+      setTimeout(() => {
+        copyBtn.textContent = "Copy";
+        copyBtn.classList.remove("copied");
+      }, 1500);
+    });
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+</script>
+</body>
+</html>
